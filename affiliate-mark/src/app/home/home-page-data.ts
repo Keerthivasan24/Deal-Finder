@@ -7,6 +7,22 @@ import {
   ProductCoupon,
   ProductDeal
 } from '../models/mock-data.models';
+import { Product as DiscoveryProduct } from '../models/product-model';
+
+export function filterDiscoveryProducts(
+  products: DiscoveryProduct[],
+  searchText: string
+): DiscoveryProduct[] {
+  const search = searchText.trim().toLowerCase();
+  if (!search) return products;
+
+  return products.filter(product =>
+    product.name.toLowerCase().includes(search) ||
+    product.description.toLowerCase().includes(search) ||
+    product.category.toLowerCase().includes(search) ||
+    (product.badge?.toLowerCase().includes(search) ?? false)
+  );
+}
 
 export function buildHomePageData(
   categories: Category[],

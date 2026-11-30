@@ -6,10 +6,15 @@ import {
   Deal,
   DealType,
   HomePageData,
-  Product
+  Product as CatalogProduct
 } from '../models/mock-data.models';
+import { Product as DiscoveryProduct } from '../models/product-model';
+import { ElectronicsProducts } from '../data/electronics-products';
+import { GiftsProducts } from '../data/gift-products';
+import { KidsProducts } from '../data/kids-product';
+import { otherProducts } from '../data/other-product';
 import { MockDataService } from '../services/mock-data.service';
-import { buildHomePageData } from './home-page-data';
+import { buildHomePageData, filterDiscoveryProducts } from './home-page-data';
 
 @Component({
   selector: 'app-home-page',
@@ -21,18 +26,15 @@ export class HomePageComponent implements OnInit {
   homeData$: Observable<HomePageData | null> = of(null);
   loading = true;
   errorMessage = '';
-  private readonly failedCategoryImages = new Set<string>();
+  searchText = '';
+  isDarkMode = false;
+  readonly electronicsProducts = ElectronicsProducts;
+  readonly kidsProducts = KidsProducts;
+  readonly giftsProducts = GiftsProducts;
+  readonly otherProducts = otherProducts;
   private readonly failedProductImages = new Set<string>();
-  private readonly categoryIcons: Record<string, string> = {
-    'monitor-smartphone': '📱',
-    armchair: '🪑',
-    shirt: '👕',
-    'cooking-pot': '🍳',
-    sparkles: '✨',
-    dumbbell: '🏋️',
-    'book-open': '📚',
-    car: '🚗'
-  };
+  private readonly failedDiscoveryImages = new Set<string>();
+
   private readonly categoryVisuals: Record<string, string> = {
     'category-electronics': '📱',
     'category-furniture': '🛋️',
@@ -50,6 +52,29 @@ export class HomePageComponent implements OnInit {
     this.loadData();
   }
 
+  get filteredElectronics(): DiscoveryProduct[] {
+    return filterDiscoveryProducts(this.electronicsProducts, this.searchText);
+  }
+
+  get filteredKids(): DiscoveryProduct[] {
+    return filterDiscoveryProducts(this.kidsProducts, this.searchText);
+  }
+
+  get filteredGifts(): DiscoveryProduct[] {
+    return filterDiscoveryProducts(this.giftsProducts, this.searchText);
+  }
+
+  get filteredOthers(): DiscoveryProduct[] {
+    return filterDiscoveryProducts(this.otherProducts, this.searchText);
+  }
+
+  get discoveryProductCount(): number {
+    return this.filteredElectronics.length +
+      this.filteredKids.length +
+      this.filteredGifts.length +
+      this.filteredOthers.length;
+  }
+
   loadData(): void {
     this.loading = true;
     this.errorMessage = '';
@@ -63,35 +88,53 @@ export class HomePageComponent implements OnInit {
       catchError((error: unknown) => {
         console.error('Unable to load home page data.', error);
         this.loading = false;
-        this.errorMessage = 'We could not load the latest picks. Please try again.';
+        this.errorMessage = 'We could not load the latest deals and coupons. Please try again.';
         return of(null);
       }),
       shareReplay({ bufferSize: 1, refCount: true })
     );
   }
 
-  categoryIcon(icon: string): string {
-    return this.categoryIcons[icon] ?? '🏷️';
+  updateSearch(event: Event): void {
+    this.searchText = (event.target as HTMLInputElement).value;
   }
 
-  categoryVisual(categoryId: string): string {
-    return this.categoryVisuals[categoryId] ?? '🛍️';
+  clearSearch(): void {
+    this.searchText = '';
   }
+
+  toggleTheme(): void {
+    this.isDarkMode = !this.isDarkMode;
+  }
+
+  discoveryImageUnavailable(product: DiscoveryProduct): boolean {
+    return this.failedDiscoveryImages.has(this.discoveryProductKey(product));
+  }
+
+  discoveryImageFailed(product: DiscoveryProduct): void {
+    this.failedDiscoveryImages.add(this.discoveryProductKey(product));
+  }
+
+  discoveryVisual(product: DiscoveryProduct): string {
+    const badge = product.badge?.toLowerCase() ?? '';
+    if (product.category === 'Kids') return '🎨';
+    if (product.category === 'Others') return '⌚';
+    if (badge.includes('phone')) return '📱';
+    if (badge.includes('laptop')) return '💻';
+    if (badge.includes('accessor')) return '🖱️';
+    return '🎧';
+  }
+
+  trackDiscoveryProduct = (_index: number, product: DiscoveryProduct): string => {
+    return this.discoveryProductKey(product);
+  };
 
   productVisual(categoryId: string): string {
     return this.categoryVisuals[categoryId] ?? '🛍️';
   }
 
-  categoryImageUnavailable(categoryId: string): boolean {
-    return this.failedCategoryImages.has(categoryId);
-  }
-
   productImageUnavailable(productId: string): boolean {
     return this.failedProductImages.has(productId);
-  }
-
-  categoryImageFailed(categoryId: string): void {
-    this.failedCategoryImages.add(categoryId);
   }
 
   productImageFailed(productId: string): void {
@@ -118,9 +161,13 @@ export class HomePageComponent implements OnInit {
     }).format(amount);
   }
 
+  private discoveryProductKey(product: DiscoveryProduct): string {
+    return `${product.category}-${product.id}`;
+  }
+
   private toHomePageData(
     categories: Category[],
-    products: Product[],
+    products: CatalogProduct[],
     deals: Deal[],
     coupons: Coupon[]
   ): HomePageData {

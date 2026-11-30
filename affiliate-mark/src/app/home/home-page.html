@@ -1,138 +1,213 @@
 <div class="site-shell">
   <app-site-header></app-site-header>
 
-  <main>
-    <section class="hero">
-      <div class="hero-inner page-container">
-        <div class="hero-copy">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> A better way to shop smart</span>
-          <h1>Discover Deals.<br /><span>Save More.</span></h1>
-          <p>Find handpicked prices, limited-time offers and coupons on the things you love — all in one place.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" routerLink="/products">Explore Products <span aria-hidden="true">→</span></a>
-            <a class="text-link" routerLink="/categories">Browse categories</a>
-          </div>
-          <div class="hero-proof">
-            <span class="proof-stars" aria-label="Five stars">★★★★★</span>
-            <span>Curated picks for smarter shopping</span>
-          </div>
+  <main class="discovery-page" [class.dark-mode]="isDarkMode">
+    <section class="discovery-hero">
+      <div class="discovery-hero-inner page-container">
+        <div class="discovery-copy">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Discover something great</span>
+          <h1>Good finds.<br /><span>Better discoveries.</span></h1>
+          <p>Discover useful gadgets, creative gifts, fun learning products and everyday finds worth knowing about.</p>
+
+          <label class="discovery-search">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <span class="visually-hidden">Search products</span>
+            <input
+              type="search"
+              placeholder="Search products..."
+              [value]="searchText"
+              (input)="updateSearch($event)"
+            />
+            <button *ngIf="searchText" type="button" aria-label="Clear search" (click)="clearSearch()">×</button>
+          </label>
+
+          <nav class="collection-nav" aria-label="Product collections">
+            <a href="#electronics">Electronics</a>
+            <a href="#kids">Kids</a>
+            <a href="#gifts">Gifts</a>
+            <a href="#others">Others</a>
+          </nav>
         </div>
-        <div class="hero-art" aria-label="Featured deal promotion">
-          <div class="hero-orbit orbit-one"></div>
-          <div class="hero-orbit orbit-two"></div>
-          <div class="hero-spark spark-one">✦</div>
-          <div class="hero-spark spark-two">✦</div>
-          <div class="hero-deal-card">
-            <span class="hero-card-tag">THE SMART SHOPPER'S PICK</span>
-            <div class="hero-card-product" aria-hidden="true">🛍️</div>
-            <div class="hero-card-footer">
-              <span><strong>Good finds.</strong><br />Better prices.</span>
-              <span class="hero-discount">DEALS<br /><strong>INSIDE</strong></span>
-            </div>
+
+        <div class="discovery-art" aria-hidden="true">
+          <div class="discovery-orbit orbit-one"></div>
+          <div class="discovery-orbit orbit-two"></div>
+          <div class="discovery-art-card">
+            <span class="art-spark">✦</span>
+            <span class="art-bag">✧</span>
+            <span class="art-card-label">A LITTLE SOMETHING GOOD</span>
+            <span class="art-card-emoji">🎧</span>
+            <span class="art-card-footer">Today's<br /><strong>discoveries</strong></span>
           </div>
-          <div class="floating-note note-top"><span>✦</span> Fresh finds</div>
-          <div class="floating-note note-bottom"><span>✓</span> Worth the click</div>
+          <span class="art-note art-note-top">✦ Curated finds</span>
+          <span class="art-note art-note-bottom">✓ Worth a look</span>
         </div>
       </div>
     </section>
 
-    <div *ngIf="loading" class="page-container state-message" role="status">
-      <span class="loading-spinner" aria-hidden="true"></span>
-      Loading today's picks…
+    <div class="collection-toolbar page-container">
+      <span>{{ discoveryProductCount }} curated finds</span>
+      <button class="theme-button" type="button" (click)="toggleTheme()">
+        {{ isDarkMode ? '☀ Light mode' : '☾ Dark mode' }}
+      </button>
     </div>
+
+    <section class="discovery-section page-container" id="electronics">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Tech &amp; gadgets</span>
+          <h2>Electronics</h2>
+          <p>Everyday tech and handy gadgets.</p>
+        </div>
+        <span class="section-count">{{ filteredElectronics.length }} products</span>
+      </div>
+      <div class="discovery-grid" *ngIf="filteredElectronics.length; else noElectronics">
+        <article class="discovery-card" *ngFor="let product of filteredElectronics; trackBy: trackDiscoveryProduct">
+          <div class="discovery-image">
+            <img
+              *ngIf="!discoveryImageUnavailable(product)"
+              [src]="product.image"
+              [alt]="product.name"
+              loading="lazy"
+              (error)="discoveryImageFailed(product)"
+            />
+            <div class="discovery-fallback" *ngIf="discoveryImageUnavailable(product)" aria-hidden="true">{{ discoveryVisual(product) }}</div>
+            <span class="discovery-badge">{{ product.badge }}</span>
+          </div>
+          <div class="discovery-info">
+            <span class="discovery-category">{{ product.category }}</span>
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.description }}</p>
+            <a class="discovery-link" [href]="product.amazonUrl" target="_blank" rel="noopener noreferrer">
+              View on Amazon <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </article>
+      </div>
+      <ng-template #noElectronics><p class="empty-shelf">No electronics match your search.</p></ng-template>
+    </section>
+
+    <section class="discovery-section alternate-section" id="kids">
+      <div class="page-container">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Play · learn · create</span>
+            <h2>For little minds</h2>
+            <p>Creative picks for curious kids.</p>
+          </div>
+          <span class="section-count">{{ filteredKids.length }} products</span>
+        </div>
+        <div class="discovery-grid" *ngIf="filteredKids.length; else noKids">
+          <article class="discovery-card" *ngFor="let product of filteredKids; trackBy: trackDiscoveryProduct">
+            <div class="discovery-image">
+              <img
+                *ngIf="!discoveryImageUnavailable(product)"
+                [src]="product.image"
+                [alt]="product.name"
+                loading="lazy"
+                (error)="discoveryImageFailed(product)"
+              />
+              <div class="discovery-fallback" *ngIf="discoveryImageUnavailable(product)" aria-hidden="true">{{ discoveryVisual(product) }}</div>
+              <span class="discovery-badge">{{ product.badge }}</span>
+            </div>
+            <div class="discovery-info">
+              <span class="discovery-category">{{ product.category }}</span>
+              <h3>{{ product.name }}</h3>
+              <p>{{ product.description }}</p>
+              <a class="discovery-link" [href]="product.amazonUrl" target="_blank" rel="noopener noreferrer">
+                View on Amazon <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        </div>
+        <ng-template #noKids><p class="empty-shelf">No kids' picks match your search.</p></ng-template>
+      </div>
+    </section>
+
+    <section class="discovery-section page-container" id="gifts">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Make someone smile</span>
+          <h2>Gift ideas</h2>
+          <p>Thoughtful finds for any occasion.</p>
+        </div>
+        <span class="section-count">{{ filteredGifts.length }} products</span>
+      </div>
+      <div class="discovery-grid" *ngIf="filteredGifts.length; else noGifts">
+        <article class="discovery-card" *ngFor="let product of filteredGifts; trackBy: trackDiscoveryProduct">
+          <div class="discovery-image">
+            <img
+              *ngIf="!discoveryImageUnavailable(product)"
+              [src]="product.image"
+              [alt]="product.name"
+              loading="lazy"
+              (error)="discoveryImageFailed(product)"
+            />
+            <div class="discovery-fallback" *ngIf="discoveryImageUnavailable(product)" aria-hidden="true">{{ discoveryVisual(product) }}</div>
+            <span class="discovery-badge">{{ product.badge }}</span>
+          </div>
+          <div class="discovery-info">
+            <span class="discovery-category">{{ product.category }}</span>
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.description }}</p>
+            <a class="discovery-link" [href]="product.amazonUrl" target="_blank" rel="noopener noreferrer">
+              View on Amazon <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </article>
+      </div>
+      <ng-template #noGifts><p class="empty-shelf">Gift picks are coming soon.</p></ng-template>
+    </section>
+
+    <section class="discovery-section alternate-section" id="others">
+      <div class="page-container">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Everyday finds</span>
+            <h2>Other discoveries</h2>
+            <p>Useful extras and little surprises.</p>
+          </div>
+          <span class="section-count">{{ filteredOthers.length }} products</span>
+        </div>
+        <div class="discovery-grid" *ngIf="filteredOthers.length; else noOthers">
+          <article class="discovery-card" *ngFor="let product of filteredOthers; trackBy: trackDiscoveryProduct">
+            <div class="discovery-image">
+              <img
+                *ngIf="!discoveryImageUnavailable(product)"
+                [src]="product.image"
+                [alt]="product.name"
+                loading="lazy"
+                (error)="discoveryImageFailed(product)"
+              />
+              <div class="discovery-fallback" *ngIf="discoveryImageUnavailable(product)" aria-hidden="true">{{ discoveryVisual(product) }}</div>
+              <span class="discovery-badge">{{ product.badge }}</span>
+            </div>
+            <div class="discovery-info">
+              <span class="discovery-category">{{ product.category }}</span>
+              <h3>{{ product.name }}</h3>
+              <p>{{ product.description }}</p>
+              <a class="discovery-link" [href]="product.amazonUrl" target="_blank" rel="noopener noreferrer">
+                View on Amazon <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        </div>
+        <ng-template #noOthers><p class="empty-shelf">No other finds match your search.</p></ng-template>
+      </div>
+    </section>
+
+    <ng-container *ngIf="loading" >
+      <div class="page-container state-message" role="status">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        Loading today's deals and coupons…
+      </div>
+    </ng-container>
     <div *ngIf="!loading && errorMessage" class="page-container state-message error-message" role="alert">
       <span>{{ errorMessage }}</span>
       <button class="button button-outline" type="button" (click)="loadData()">Try again</button>
     </div>
 
     <ng-container *ngIf="homeData$ | async as home">
-      <section id="categories" class="content-section category-section" *ngIf="!loading && !errorMessage">
-        <div class="page-container">
-          <div class="section-heading">
-            <div>
-              <span class="section-kicker">Find your something</span>
-              <h2>Shop by category</h2>
-              <p>Explore the good stuff, organized just for you.</p>
-            </div>
-            <a class="section-link" routerLink="/categories">All categories <span aria-hidden="true">→</span></a>
-          </div>
-
-          <div class="category-grid" *ngIf="home.categories.length; else noCategories">
-            <a
-              class="category-card"
-              *ngFor="let category of home.categories"
-              [routerLink]="['/products']"
-              [queryParams]="{ category: category.slug }"
-              [attr.aria-label]="'Explore ' + category.name"
-            >
-              <div class="category-image">
-                <img
-                  *ngIf="!categoryImageUnavailable(category.id)"
-                  [src]="imageUrl(category.image)"
-                  [alt]="category.name"
-                  (error)="categoryImageFailed(category.id)"
-                />
-                <div class="category-fallback" *ngIf="categoryImageUnavailable(category.id)" aria-hidden="true">
-                  <span>{{ categoryVisual(category.id) }}</span>
-                </div>
-                <span class="category-icon" aria-hidden="true">{{ categoryIcon(category.icon) }}</span>
-              </div>
-              <span class="category-name">{{ category.name }}</span>
-              <span class="category-arrow" aria-hidden="true">↗</span>
-            </a>
-          </div>
-          <ng-template #noCategories>
-            <p class="empty-message">Categories will appear here when available.</p>
-          </ng-template>
-        </div>
-      </section>
-
-      <section class="content-section trending-section" *ngIf="!loading && !errorMessage">
-        <div class="page-container">
-          <div class="section-heading">
-            <div>
-              <span class="section-kicker">Loved by deal hunters</span>
-              <h2>Trending products</h2>
-              <p>Popular picks with prices worth a closer look.</p>
-            </div>
-            <a class="section-link" routerLink="/products">View all products <span aria-hidden="true">→</span></a>
-          </div>
-
-          <div class="product-grid" *ngIf="home.trendingProducts.length; else noTrending">
-            <article class="product-card" *ngFor="let product of home.trendingProducts">
-              <a class="product-image" [routerLink]="['/products', product.id]">
-                <img
-                  *ngIf="!productImageUnavailable(product.id)"
-                  [src]="imageUrl(product.image)"
-                  [alt]="product.name"
-                  (error)="productImageFailed(product.id)"
-                />
-                <div class="product-fallback" *ngIf="productImageUnavailable(product.id)" aria-hidden="true">
-                  <span>{{ productVisual(product.categoryId) }}</span>
-                </div>
-                <span class="featured-label">TRENDING</span>
-              </a>
-              <div class="product-info">
-                <span class="product-brand">{{ product.brand }}</span>
-                <a class="product-name" [routerLink]="['/products', product.id]">{{ product.name }}</a>
-                <div class="product-rating"><span aria-hidden="true">★</span> {{ product.rating }} <span class="review-count">({{ product.reviewCount | number }} reviews)</span></div>
-                <div class="product-price">
-                  <strong>{{ formatPrice(product.price) }}</strong>
-                  <del *ngIf="product.originalPrice > product.price">{{ formatPrice(product.originalPrice) }}</del>
-                </div>
-                <div class="offer-pills" *ngIf="product.couponIds.length || product.dealIds.length">
-                  <span *ngIf="product.dealIds.length" class="offer-pill deal-pill">Deal</span>
-                  <span *ngIf="product.couponIds.length" class="offer-pill coupon-pill">Coupon</span>
-                </div>
-              </div>
-            </article>
-          </div>
-          <ng-template #noTrending>
-            <p class="empty-message">No featured products are available right now.</p>
-          </ng-template>
-        </div>
-      </section>
-
       <section class="content-section deals-section" *ngIf="!loading && !errorMessage">
         <div class="page-container">
           <div class="section-heading">
@@ -170,9 +245,7 @@
               </div>
             </article>
           </div>
-          <ng-template #noDeals>
-            <p class="empty-message">There are no active deals right now. Check back soon.</p>
-          </ng-template>
+          <ng-template #noDeals><p class="empty-message">There are no active deals right now. Check back soon.</p></ng-template>
         </div>
       </section>
 
@@ -199,9 +272,7 @@
               </div>
             </article>
           </div>
-          <ng-template #noCoupons>
-            <p class="empty-message">No active coupons at the moment. New savings are on the way.</p>
-          </ng-template>
+          <ng-template #noCoupons><p class="empty-message">No active coupons at the moment. New savings are on the way.</p></ng-template>
         </div>
       </section>
     </ng-container>

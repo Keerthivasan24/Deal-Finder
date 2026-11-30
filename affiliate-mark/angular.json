@@ -42,6 +42,7 @@
           },
           "configurations": {
             "production": {
+              "baseHref": "/Deal-Finder/",
               "budgets": [
                 {
                   "type": "initial",
